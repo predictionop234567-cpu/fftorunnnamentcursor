@@ -1,0 +1,37 @@
+{
+  "rules": {
+    "config": {
+      ".read": true,
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'super_admin'"
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'super_admin')",
+        ".write": "false"
+      }
+    },
+    "tournaments": {
+      ".read": true,
+      "$tid": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'super_admin'",
+        "slotsFilled": { ".write": "false" }
+      }
+    },
+    "depositRequests": {
+      ".read": "auth != null",
+      "$rid": { ".read": "auth != null", ".write": "auth != null" }
+    },
+    "withdrawRequests": {
+      ".read": "auth != null",
+      "$rid": { ".read": "auth != null", ".write": "auth != null" }
+    },
+    "announcements": {
+      ".read": true,
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'super_admin'"
+    },
+    "auditLogs": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'super_admin'",
+      ".write": "false"
+    }
+  }
+}

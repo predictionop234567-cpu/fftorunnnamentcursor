@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0e17">
+  <title>ArenaRoyale X - Admin</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-functions-compat.js"></script>
+</head>
+<body>
+  <div id="adminAuth" class="auth-screen">
+    <div class="auth-card card">
+      <h1 class="auth-title">🔐 Admin Login</h1>
+      <div id="adminAuthError" class="auth-error"></div>
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label>Mobile / Email</label>
+          <input type="text" id="adminLoginId" class="input" placeholder="Admin mobile or email" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="adminLoginPassword" class="input" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="adminPanel" class="admin-layout" style="display: none;">
+    <aside class="admin-sidebar">
+      <h3 style="padding: 0 20px 16px; color: var(--accent-primary);">Admin</h3>
+      <a href="#" class="admin-nav active" data-section="dashboard">Dashboard</a>
+      <a href="#" class="admin-nav" data-section="deposits">Deposits</a>
+      <a href="#" class="admin-nav" data-section="withdrawals">Withdrawals</a>
+      <a href="#" class="admin-nav" data-section="config">Config</a>
+      <a href="#" class="admin-nav" data-section="tournaments">Tournaments</a>
+      <a href="#" class="admin-nav" data-section="users">Users</a>
+      <a href="#" class="admin-nav" data-section="audit">Audit Logs</a>
+      <button id="adminLogout" class="btn btn-secondary" style="margin: 16px 20px;">Logout</button>
+    </aside>
+    <main class="admin-main">
+      <section id="section-dashboard" class="admin-section active">
+        <h2>Dashboard</h2>
+        <div class="card">
+          <p>Welcome, Admin. Use the sidebar to manage deposits, withdrawals, config, and tournaments.</p>
+        </div>
+      </section>
+      <section id="section-deposits" class="admin-section">
+        <h2>Deposit Requests</h2>
+        <div class="card">
+          <table class="admin-table">
+            <thead>
+              <tr><th>User</th><th>Amount</th><th>UTR</th><th>Screenshot</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="depositsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="section-withdrawals" class="admin-section">
+        <h2>Withdrawal Requests</h2>
+        <div class="card">
+          <table class="admin-table">
+            <thead>
+              <tr><th>User</th><th>Amount</th><th>UPI</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="withdrawalsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="section-config" class="admin-section">
+        <h2>Configuration</h2>
+        <div class="card">
+          <div class="form-group">
+            <label>Deposit QR URL</label>
+            <input type="text" id="configQrUrl" class="input" placeholder="https://... or Storage path">
+          </div>
+          <div class="form-group">
+            <label>UPI ID</label>
+            <input type="text" id="configUpiId" class="input" placeholder="yourid@upi">
+          </div>
+          <div class="form-group">
+            <label>Min Deposit (₹)</label>
+            <input type="number" id="configMinDeposit" class="input" value="10">
+          </div>
+          <div class="form-group">
+            <label>Deposits Enabled</label>
+            <input type="checkbox" id="configDepositEnabled" checked>
+          </div>
+          <div class="form-group">
+            <label>Withdrawals Enabled</label>
+            <input type="checkbox" id="configWithdrawEnabled" checked>
+          </div>
+          <button id="saveConfig" class="btn btn-primary">Save Config</button>
+        </div>
+      </section>
+      <section id="section-tournaments" class="admin-section">
+        <h2>Tournaments</h2>
+        <button id="btnAddTournament" class="btn btn-primary" style="margin-bottom: 16px;">+ Add Tournament</button>
+        <div id="tournamentForm" class="card" style="display: none;">
+          <h3>New Tournament</h3>
+          <div class="form-group"><label>Title</label><input type="text" id="tTitle" class="input" placeholder="Solo Match"></div>
+          <div class="form-group"><label>Entry Fee (₹)</label><input type="number" id="tEntryFee" class="input" value="25"></div>
+          <div class="form-group"><label>Prize Pool (₹)</label><input type="number" id="tPrizePool" class="input" value="500"></div>
+          <div class="form-group"><label>Per Kill Bonus (₹)</label><input type="number" id="tPerKill" class="input" value="10"></div>
+          <div class="form-group"><label>Slot Count</label><input type="number" id="tSlots" class="input" value="50"></div>
+          <div class="form-group"><label>Min Level</label><input type="number" id="tMinLevel" class="input" value="1"></div>
+          <div class="form-group"><label>Start Time (Unix ms)</label><input type="number" id="tStartTime" class="input" placeholder="1739452800000"></div>
+          <button id="btnSaveTournament" class="btn btn-primary">Create Tournament</button>
+        </div>
+        <div id="tournamentsAdminList"></div>
+      </section>
+      <section id="section-users" class="admin-section">
+        <h2>Users</h2>
+        <div class="card">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Mobile</th><th>Deposit</th><th>Winning</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="section-audit" class="admin-section">
+        <h2>Audit Logs</h2>
+        <div class="card">
+          <div id="auditLogsList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin-app.js"></script>
+</body>
+</html>

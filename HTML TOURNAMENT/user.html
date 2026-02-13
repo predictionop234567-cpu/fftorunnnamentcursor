@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0e17">
+  <title>ArenaRoyale X - Free Fire Tournaments</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/user.css">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-functions-compat.js"></script>
+</head>
+<body>
+  <!-- Auth Screen (Login/Register) -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card card">
+      <h1 class="auth-title">🔥 ArenaRoyale X</h1>
+      <div id="authError" class="auth-error"></div>
+      
+      <div id="loginForm">
+        <form id="loginFormEl">
+          <div class="form-group">
+            <label>Mobile Number (10 digits)</label>
+            <input type="tel" id="loginMobile" class="input" placeholder="9876543210" maxlength="10" inputmode="numeric" pattern="\d*" required>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" class="input" placeholder="••••••••" minlength="6" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 12px;">Login</button>
+        </form>
+        <p style="text-align: center; color: var(--text-secondary); font-size: 0.875rem;">
+          Don't have account? <button id="showRegister" class="btn btn-secondary" style="padding: 4px 12px; font-size: 0.875rem;">Register</button>
+        </p>
+      </div>
+
+      <div id="registerForm" style="display: none;">
+        <form id="registerFormEl">
+          <div class="form-group">
+            <label>Mobile Number (10 digits)</label>
+            <input type="tel" id="regMobile" class="input" placeholder="9876543210" maxlength="10" inputmode="numeric" pattern="\d*" required>
+          </div>
+          <div class="form-group">
+            <label>Password (min 6 characters)</label>
+            <input type="password" id="regPassword" class="input" placeholder="••••••••" minlength="6" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 12px;">Register</button>
+        </form>
+        <p style="text-align: center; color: var(--text-secondary); font-size: 0.875rem;">
+          Already have account? <button id="showLogin" class="btn btn-secondary" style="padding: 4px 12px; font-size: 0.875rem;">Login</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App (visible when logged in) -->
+  <div id="appScreen" class="app-shell" style="display: none;">
+    <header class="app-header">
+      <h1>🔥 ArenaRoyale X</h1>
+      <div class="wallet-summary">
+        <span class="wallet-item deposit">₹<span id="headerDeposit">0</span></span>
+        <span class="wallet-item winning">₹<span id="headerWinning">0</span></span>
+      </div>
+    </header>
+
+    <main>
+      <!-- Home Section -->
+      <section id="sectionHome" class="content-section active">
+        <div id="announcements"></div>
+        <h2 style="margin-bottom: 12px;">Live Tournaments</h2>
+        <div id="homeTournaments"></div>
+      </section>
+
+      <!-- Tournaments Section -->
+      <section id="sectionTournaments" class="content-section">
+        <h2 style="margin-bottom: 12px;">All Tournaments</h2>
+        <div id="tournamentsList"></div>
+      </section>
+
+      <!-- Wallet Section -->
+      <section id="sectionWallet" class="content-section">
+        <div class="wallet-cards">
+          <div class="wallet-card deposit">
+            <div class="amount">₹<span id="walletDeposit">0</span></div>
+            <div class="label">Deposit Wallet (Entry Fees)</div>
+          </div>
+          <div class="wallet-card winning">
+            <div class="amount">₹<span id="walletWinning">0</span></div>
+            <div class="label">Winning Wallet (Withdrawable)</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Add Money</h3>
+          <p class="card-subtitle" style="margin-bottom: 12px;">Deposit to join tournaments. Min: ₹<span id="minDeposit">10</span></p>
+          <div id="depositDisabled" style="display: none; color: var(--accent-warning);">Deposits are temporarily disabled.</div>
+          <div id="depositEnabled">
+            <div class="form-group">
+              <label>Amount (₹)</label>
+              <input type="number" id="depositAmount" class="input" placeholder="100" min="10" step="10">
+            </div>
+            <button id="btnStartDeposit" class="btn btn-primary">Start Deposit</button>
+            <div id="depositFlow" class="deposit-flow">
+              <div class="qr-container">
+                <img id="depositQR" src="" alt="Scan to pay" style="display: none;">
+                <p id="qrLoading">Loading QR...</p>
+              </div>
+              <p>UPI ID: <span id="depositUPI" class="upi-display">-</span></p>
+              <p class="timer-warning">⏱ <span id="depositTimer" class="countdown">5:00</span> remaining</p>
+              <div class="form-group">
+                <label>UTR Number</label>
+                <input type="text" id="depositUTR" class="input" placeholder="Enter transaction UTR">
+              </div>
+              <div class="form-group">
+                <label>Screenshot</label>
+                <input type="file" id="depositScreenshot" accept="image/*" capture="environment">
+              </div>
+              <button id="btnSubmitDeposit" class="btn btn-primary">I Have Paid</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Withdraw</h3>
+          <p class="card-subtitle" style="margin-bottom: 12px;">Withdraw from winning wallet via UPI</p>
+          <div id="withdrawDisabled" style="display: none; color: var(--accent-warning);">Withdrawals are temporarily disabled.</div>
+          <div id="withdrawEnabled">
+            <div class="form-group">
+              <label>Amount (₹)</label>
+              <input type="number" id="withdrawAmount" class="input" placeholder="100" min="1" step="10">
+            </div>
+            <div class="form-group">
+              <label>UPI ID</label>
+              <input type="text" id="withdrawUPI" class="input" placeholder="yourname@upi">
+            </div>
+            <div class="form-group">
+              <label>Password (confirm)</label>
+              <input type="password" id="withdrawPassword" class="input" placeholder="••••••••">
+            </div>
+            <button id="btnWithdraw" class="btn btn-primary">Request Withdrawal</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Transaction History</h3>
+          <div id="depositHistory"></div>
+          <div id="withdrawHistory"></div>
+        </div>
+      </section>
+
+      <!-- Profile Section -->
+      <section id="sectionProfile" class="content-section">
+        <div class="card" style="text-align: center;">
+          <div class="profile-avatar">👤</div>
+          <h3 id="profileMobile">-</h3>
+          <p class="card-subtitle" id="profileRole">User</p>
+        </div>
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="value" id="statJoined">0</div>
+            <div class="label">Joined</div>
+          </div>
+          <div class="profile-stat">
+            <div class="value" id="statWon">0</div>
+            <div class="label">Won</div>
+          </div>
+        </div>
+        <button id="btnLogout" class="btn btn-secondary" style="width: 100%;">Logout</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-section="sectionHome">
+        <span class="nav-icon">🏠</span> Home
+      </button>
+      <button class="nav-item" data-section="sectionTournaments">
+        <span class="nav-icon">🏆</span> Tournaments
+      </button>
+      <button class="nav-item" data-section="sectionWallet">
+        <span class="nav-icon">💰</span> Wallet
+      </button>
+      <button class="nav-item" data-section="sectionProfile">
+        <span class="nav-icon">👤</span> Profile
+      </button>
+    </nav>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/user-app.js"></script>
+</body>
+</html>
